@@ -5157,7 +5157,7 @@ function panelChoice(){
  <div id="res"></div>
  <div class="row"><button class="btn" id="go">この選択で物語を結ぶ →</button></div></div>`;
  const upd=()=>{
-  page.querySelectorAll('input[type=radio]').forEach(el=>{if(el.checked)c[el.name]=el.value});save();
+  const pf=c.f;page.querySelectorAll('input[type=radio]').forEach(el=>{if(el.checked)c[el.name]=el.value});if(c.f!==pf)st.data.choiceFT=Date.now();save();
   if(!(c.h&&c.r&&c.f)){$('#res').innerHTML='';return}
   const e=endingInfo();
   let t=e.ex?'二人は花心を交換します。<ruby>色<rt>しき</rt></ruby>は音を、<ruby>天音<rt>あまね</rt></ruby>は色を得ます。':(e.mis?'二人の願いは重なりませんでした。共感の儀は起こらず、二人はそれぞれの感覚を持ち続けます。':'二人は花心を交換しません。それぞれの感覚を持ち続けます。');
@@ -5172,6 +5172,7 @@ function panelChoice(){
   if(lab){lab.insertAdjacentHTML('beforeend','<small class="lockn">（相手が選びます）</small><button type="button" class="unlk" id="unlk">相手の選んだ内容を入力</button>');
    $('#unlk').onclick=()=>{page.querySelectorAll(`input[name="${other}"]`).forEach(el=>{el.disabled=false;el.closest('label').classList.remove('locked')});
     lab.querySelector('.lockn').textContent='（相手に聞いた内容を選んでください）';$('#unlk').remove()}}}
+ if(RM&&partner){const u=$('#unlk');if(u)u.remove()}
  upd();window._choiceUpd=upd;lockOthers();
  $('#go').onclick=()=>{if(!(c.h&&c.r&&c.f)){toast((me==='h'||me==='r')&&!c[me==='h'?'r':'h']?'相手の願いを聞いて、「相手の選んだ内容を入力」から選んでください':'三つとも選んでください');return}nextPanel()};
 }
@@ -5558,16 +5559,39 @@ function applySenses(){
    layers[k].gain.setTargetAtTime(cur.sound?v:0,t,1.5)}
 }
 /* ---------- ふたりで同期（room / 体験版のみ） ---------- */
-const SYNC=false;
+// Cloudflare 版（/api/ping が "aitoha" を返す場所）で開いたときだけ、二人をつなぐ機能を使う
+let SYNC=false;
+try{fetch('/api/ping',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(t.trim()==='aitoha')SYNC=true}).catch(()=>{})}catch(e){}
+// 部屋（Cloudflare Durable Objects）への WebSocket 接続
+function makeRoomAPI(){return{join:async(name)=>{
+ const ws=new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/api/room/'+encodeURIComponent(name));
+ let me=null,cb=null,closeCb=null,last=null,closed=false;
+ await new Promise((res,rej)=>{const to=setTimeout(()=>rej('timeout'),8000);ws.onopen=()=>{clearTimeout(to);res()};ws.onerror=()=>{clearTimeout(to);rej('network')}});
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+  if(m.t==='peers'){me=m.me;last={peers:m.peers.map(p=>({peer:p.peer,sameTab:p.peer===me,kind:'viewer',presence:p.presence}))};cb&&cb(last)}};
+ const hb=setInterval(()=>{try{if(ws.readyState===1)ws.send('{"t":"ping"}')}catch(_){}},25000);
+ ws.onclose=()=>{clearInterval(hb);if(!closed){closed=true;closeCb&&closeCb()}};
+ return{presence:async p=>{if(ws.readyState===1)ws.send(JSON.stringify({t:'presence',p}))},
+  onPeers:(f,c)=>{cb=f;closeCb=c;if(last)f(last)},
+  leave:async()=>{closed=true;clearInterval(hb);try{ws.close()}catch(_){}},
+  open:()=>ws.readyState===1};
+}}}
+// 画面を戻したとき・通信が切れたときは、同じ部屋に入り直す
+let reconnT=null;
+function reconnectSoon(){if(!roomCode||reconnT)return;reconnT=setTimeout(async()=>{reconnT=null;if(!RM&&roomCode){const ok=await connectRoom(roomCode);if(!ok)reconnectSoon()}},2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&roomCode&&(!RM||(RM.open&&!RM.open()))){RM=null;reconnectSoon()}});
 let syncErr='',RM=null,ROOMAPI=null,mySeq=0,applying=false,syncT=null,partner=null,roomCode='';
 function bump(){if(!applying)mySeq++}
-function ownData(){const r=st.role;if(!r||r==='both')return{};const d={};for(const w of WORDS)d[w]=((st.data.dict[w]||{})[r]||'').slice(0,40);return{dict:d}}
+function ownData(){const r=st.role;if(!r||r==='both')return{};const d={};for(const w of WORDS)d[w]=((st.data.dict[w]||{})[r]||'').slice(0,40);
+ const c=st.data.choice||{};return{dict:d,love:((st.data.love||{})[r]||'').slice(0,200),ch:c[r]||'',cf:c.f||'',cfT:st.data.choiceFT||0}}
 function syncOut(){if(!RM)return;clearTimeout(syncT);syncT=setTimeout(()=>{
  RM.presence({g:'aitoha',role:st.role||'both',f:st.f,l:st.l,seq:mySeq,d:ownData()}).catch(()=>{})},120)}
 function lockOthers(){const r=st.role;if(!r||r==='both'||!RM||!partner)return;
  page.querySelectorAll('input[data-p],textarea[data-p]').forEach(el=>{if(el.dataset.p!==r){el.readOnly=true;el.placeholder='（相手が書きます）'}})}
 function refreshPanel(){if(!panelMode)return;
  page.querySelectorAll('input[data-w]').forEach(el=>{if(document.activeElement!==el)el.value=(st.data.dict[el.dataset.w]||{})[el.dataset.p]||''});
+ page.querySelectorAll('textarea[data-p]').forEach(el=>{if(document.activeElement!==el&&!el.dataset.w)el.value=(st.data.love||{})[el.dataset.p]||''});
+ if(FLOW[st.f].k==='choice'){page.querySelectorAll('input[type=radio]').forEach(el=>{el.checked=st.data.choice[el.name]===el.value});window._choiceUpd&&window._choiceUpd()}
  if(FLOW[st.f].k==='trialEnd')show();}
 function goPos(f,l){
  if(f===st.f&&l===st.l)return;
@@ -5588,6 +5612,13 @@ function onRoomPeers(ch){
  let changed=false;const d=pr.d||{};
  if((role==='h'||role==='r')&&role!==st.role){
   for(const w of WORDS){const v=(d.dict||{})[w];if(typeof v==='string'){st.data.dict[w]=st.data.dict[w]||{};if(st.data.dict[w][role]!==v){st.data.dict[w][role]=v;changed=true}}}}
+ if(role==='h'||role==='r'){
+  if(role!==st.role){
+   if(typeof d.love==='string'&&(st.data.love||{})[role]!==d.love){st.data.love=st.data.love||{};st.data.love[role]=d.love;changed=true}
+   if(typeof d.ch==='string'&&d.ch&&st.data.choice[role]!==d.ch){st.data.choice[role]=d.ch;changed=true}
+  }
+  if(typeof d.cf==='string'&&d.cf&&(+d.cfT||0)>(st.data.choiceFT||0)&&st.data.choice.f!==d.cf){st.data.choice.f=d.cf;st.data.choiceFT=+d.cfT;changed=true}
+ }
  if(changed){try{localStorage.setItem('aitoha_save',JSON.stringify(st))}catch(e){};refreshPanel()}
  const ps=+pr.seq||0,tie=ps===mySeq&&me&&partner.peer<me.peer;
  if((ps>mySeq||tie)&&typeof pr.f==='number'&&typeof pr.l==='number'&&(pr.f!==st.f||pr.l!==st.l)&&FLOW[pr.f]){
@@ -5599,12 +5630,12 @@ function updSyncPill(){const el=$('#syncPill');if(!el)return;if(!RM){el.classNam
  else{el.className='rp wait';el.textContent='… 待機中'}}
 async function connectRoom(code){
  try{
-  if(!ROOMAPI)ROOMAPI=await window.claude?.use?.('room');
+  if(!ROOMAPI)ROOMAPI=makeRoomAPI();
   if(!ROOMAPI){syncErr='部屋の機能が使えない画面で開かれています（コード：null）。';return false}
   if(RM){try{await RM.leave()}catch(e){}RM=null}
   if(ROOMAPI.connected&&!ROOMAPI.connected())await new Promise(r=>setTimeout(r,1500));
   RM=await ROOMAPI.join('aitoha-'+code);roomCode=code;
-  RM.onPeers(onRoomPeers,()=>{RM=null;partner=null;updSyncPill()});
+  RM.onPeers(onRoomPeers,()=>{RM=null;partner=null;updSyncPill();reconnectSoon()});
   updSyncPill();syncOut();return true;
  }catch(e){RM=null;updSyncPill();syncErr='部屋に入れませんでした（コード：'+((e&&e.code)||e)+'）';return false}
 }
@@ -5615,13 +5646,13 @@ function connectModal(after){
  <p class="note">片方がこの番号を相手に伝え、もう片方はその番号に書き換えて「つなぐ」を押してください。</p>
  <input class="code" id="cd" inputmode="numeric" maxlength="6" value="${roomCode||c}">
  <div class="row"><button class="btn" id="cn">つなぐ</button>${RM?'<button class="btn ghost" id="dc">切る</button>':''}<button class="btn ghost" id="sk">つながずに遊ぶ</button></div>
- <p class="note" id="er" style="margin-top:10px;color:#f3a35c"></p><p class="note" style="margin-top:6px">※ claude.ai にログインして開いている人どうしだけ、つなげます。</p>`);
+ <p class="note" id="er" style="margin-top:10px;color:#f3a35c"></p><p class="note" style="margin-top:6px">※ 二人とも同じURLのページで、同じ番号を入れてください。</p>`);
  m.dataset.keep=1;m.querySelector('[data-close]')?.parentElement.remove();
  const fin=()=>{m.remove();after&&after()};
  m.querySelector('#cn').onclick=async()=>{const v=m.querySelector('#cd').value.replace(/\D/g,'');if(v.length<3){toast('3桁以上の番号にしてください');return}
   m.querySelector('#cn').textContent='つないでいます…';syncErr='';const ok=await connectRoom(v);if(ok){toast('部屋 '+v+' に入りました');fin()}else{m.querySelector('#cn').textContent='つなぐ';m.querySelector('#er').textContent=syncErr}};
  m.querySelector('#sk').onclick=fin;
- const dc=m.querySelector('#dc');if(dc)dc.onclick=async()=>{try{await RM.leave()}catch(e){}RM=null;partner=null;updSyncPill();fin()};
+ const dc=m.querySelector('#dc');if(dc)dc.onclick=async()=>{roomCode='';try{await RM.leave()}catch(e){}RM=null;partner=null;updSyncPill();fin()};
 }
 function roleSelect(cb){
  const m=modal(`<div class="lab">役をえらぶ</div><h2>あなたは、どちらの世界を生きる？</h2>

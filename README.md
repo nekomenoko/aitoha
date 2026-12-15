@@ -2,18 +2,28 @@
 
 ２人用ストーリープレイング（120〜150分）　制作：にゃるめ
 
-ビルド不要の静的サイトです。`index.html` と `bg/` `img/` `music/` をそのまま公開すれば動きます。
+## 構成
 
-## Cloudflare Pages での公開設定
-
-| 項目 | 値 |
+| 場所 | 中身 |
 |---|---|
-| Framework preset | None |
-| Build command | （空欄） |
-| Build output directory | `/` |
+| `public/` | 物語本体（index.html・背景・画像・音楽） |
+| `src/worker.js` | 二人の画面をつなぐ Worker と部屋（Durable Object） |
+| `wrangler.jsonc` | Cloudflare Workers の設定 |
 
-## メモ
+二人がそれぞれ自分の端末で同じURLを開き、役を選んだあとに同じ「部屋の番号」を入れると、
+文字送り・二人だけの辞典・最後の選択が、二人の画面でつながります。
 
-- 進み具合と「たどり着いた章」は、遊ぶ人のブラウザ（localStorage）に保存されます。
-- 2台の端末はつながっていません。進むタイミングは声で合わせて遊びます。
-- フォントは Google Fonts（Shippori Mincho など）を読み込んでいます。
+## Cloudflare への公開（Workers）
+
+1. Cloudflare ダッシュボード →「Workers & Pages」→「作成」→「Workers」→「リポジトリをインポート（Import a repository）」
+2. GitHub の `nekomenoko/aitoha` を選ぶ
+3. 設定はそのまま（Deploy command：`npx wrangler deploy`）で「デプロイ」
+
+以後、`main` に変更が入るたびに自動で公開し直されます。
+
+## 手元で動かす
+
+```
+npm install
+npx wrangler dev
+```
