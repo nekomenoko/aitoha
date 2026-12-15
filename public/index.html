@@ -164,7 +164,7 @@ body.finfade #stage,body.finfade header{opacity:0;transition:opacity 3s ease}
 .ho .hoimg{height:220px;margin:-6px 0 14px;background:center 0/auto 150% no-repeat;-webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent);mask-image:linear-gradient(to bottom,#000 60%,transparent)}
 .hos{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .hot{font-size:11px;letter-spacing:.25em;color:var(--muted);margin-bottom:4px}
-.hos p{font-family:"Shippori Mincho";font-size:13px;line-height:2}
+.hos p{font-family:"Shippori Mincho";font-size:13px;line-height:2;text-indent:1em}
 .syn p{font-family:"Shippori Mincho";font-size:13px;line-height:2.1;text-indent:1em;margin:26px 0}
 .syn p.cont{margin-top:-26px}
 .rp.sync{color:var(--ink)}
@@ -207,7 +207,7 @@ body[data-role=h] #logIn .say[data-rd=h],body[data-role=r] #logIn .say[data-rd=r
 .ib{white-space:nowrap}header .ch{min-width:0}
 .code{font-family:"Zen Kaku Gothic New";font-size:34px;letter-spacing:.3em;text-align:center;width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:10px;margin:10px 0}
 input[readonly]{opacity:.65}
-.myth p{font-family:"Shippori Mincho";font-size:13px;line-height:2.1;text-indent:1em;margin:10px 0}
+.myth p{font-family:"Shippori Mincho";font-size:13px;line-height:2.1;text-indent:1em;margin:10px 0}.myth p.q{text-indent:0}
 .myth h3.mh{font-family:"Shippori Mincho";font-size:18px;font-weight:600;margin:22px 0 4px;letter-spacing:.1em}
 .lsep{border:none;border-top:1px solid var(--line);margin:22px 0 12px}
 .myth p.note{text-indent:0;margin-top:18px;text-align:right}
@@ -5027,6 +5027,8 @@ const AUTORUBY=[
 function autoRuby(s){return s.split(/(<ruby>[\s\S]*?<\/ruby>|<[^>]*>)/).map((seg,i)=>{if(i%2)return seg;
  for(const [re,rd] of AUTORUBY)seg=seg.replace(re,m=>'\u0001'+m+'\u0002'+rd+'\u0003');return seg}).join('')
  .replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g,'<ruby>$1<rt>$2</rt></ruby>')}
+// 段落の途中で改行した行も、文頭をひとマス空ける（「」『』で始まる行は空けない）
+function indentBr(s){return s.replace(/<br>(?![　「『（])/g,'<br>　')}
 function nm(s){return autoRuby(s.replace(/\{S\}/g,'<ruby>色<rt>しき</rt></ruby>').replace(/\{A\}/g,'<ruby>天音<rt>あまね</rt></ruby>'))}
 function ruby(s,rb){if(!rb)return s;for(const [pat,base,rd] of rb){const i=s.indexOf(pat);if(i<0)continue;const j=i+pat.indexOf(base);
  s=s.slice(0,j)+`<ruby>${base}<rt>${rd}</rt></ruby>`+s.slice(j+base.length)}return s}
@@ -5207,7 +5209,7 @@ const HO={
 function hoHTML(w){const o=HO[w];const src=document.querySelector(o.img).getAttribute('src');
  return `<div class="ho ${w}"><div class="hoimg" style="background-image:url(${src})"></div>
  <div class="lab">ハンドアウト ・ PC${w==='h'?1:2}</div><h2>${o.name}</h2><p class="note">一人称「${o.fp}」　花心「${o.sense}」</p>
- ${o.secs.map(([a,b])=>`<div class="hos">${a?`<div class="hot">${a}</div>`:''}<p>${autoRuby(b)}</p></div>`).join('')}</div>`}
+ ${o.secs.map(([a,b])=>`<div class="hos">${a?`<div class="hot">${a}</div>`:''}<p>${indentBr(autoRuby(b))}</p></div>`).join('')}</div>`}
 const MYTH=["世界の始まり。", "この地には一本の樹しかなかった。", "空も、大地も、海も、まだ名前を持たなかった頃。その樹には、たった一輪の花が咲いていた。", "その花には、世界のすべてが宿っていた。", "夜明けを染める色も、星々が奏でる音も、風が運ぶ香りも。まだ誰も知らない、ありとあらゆる美しさが、その一輪に収められていた。", "やがて樹を中心に多くの命が生まれ、誰もが同じ世界を生きていた。花の下に集い、同じ空を見上げ、同じ風を感じる。そこには違いも、隔たりもなく、自分と他者の世界が異なるなど、誰も考えたことさえなかった。", "しかし、命が増え、樹のもとを離れて暮らす者が現れると、人々は初めて、自分の知らない世界があることを知った。", "遠く離れた地に咲く花。見たことのない景色。聞いたことのない歌。人々はそれぞれが出逢ったものを語り、まだ知らぬ世界に思いを馳せた。", "その声を聞いていたのか、ある日、樹に咲く花が静かに散り始めた。無数の花びらは風に乗って世界中へと舞い降り、人々の胸に一枚ずつ宿った。", "それが、<b>『<ruby>花心<rt>かしん</rt></ruby>』</b>の始まりである。", "ある者には世界の色が見え、ある者には万物が奏でる音が聞こえる。またある者には、目に見えない香りや、触れることのできない温もりが感じられるという。", "人々は初めて、同じ世界にいながら、互いに異なるものを感じていることを知った。", "自分には見えないものを、誰かが見ている。", "自分には聞こえないものを、誰かが聞いている。", "それは戸惑いであると同時に、まだ知らない世界への憧れでもあった。", "人は皆、同じ花のひとかけらを持って生まれる。", "けれど、与えられる花びらは、たった一枚。", "だからこそ、誰も世界のすべてを知ることはできない。", "この創世神話は、今も世界各地で語り継がれている。"];
 const HIST=["遠い昔、異なる花心を持つ人々は、一つの街で共に暮らしていた。", "色を見る者が夕暮れの美しさを語り、音を聞く者が星々の旋律を伝える。香りを感じる者は季節の移ろいを知らせ、温もりを感じる者は風の冷たさを教えた。人々は互いの言葉を通して、自分には感じられない世界を知ろうとしていた。", "しかし、時が流れるにつれ、小さな行き違いが積み重なっていった。", "同じ景色を前にしても、感じるものが違う。同じ出来事に出逢っても、受け取り方が異なる。", "初めは些細な誤解にすぎなかったものが、やがて疑いとなり、疑いは不信へと変わっていった。", "そして、ある年。", "世界を大きな嵐が襲った。", "音の花心を持つ者たちは、空が奏でる不吉な響きから嵐の接近を察知していた。しかし、その警告は十分に伝わらず、避難は遅れ、多くの命が失われた。人々は、誰が悪かったのか、何を信じるべきだったのか、その答えを求めて互いを責め合った。そして、長い年月をかけて積み重なっていた不信は、この災いを境に決定的なものとなった。", "やがて人々は、同じ花心を持つ者同士で集まり、別々の街を築くようになった。こうして生まれたのが、色彩の街、音律の街、そして香りや温もりなど、それぞれの花心を中心とした街々である。", "#<ruby>彩都<rt>さいと</rt></ruby>", "色彩の花心を持つ者たちが多く暮らす街。色硝子や鮮やかな装飾が街並みを彩り、色彩によって感情や美しさを表現する文化が発達している。", "#<ruby>奏都<rt>そうと</rt></ruby>", "音律の花心を持つ者たちが多く暮らす街。街には鐘や風鈴が吊るされ、風が吹くたびにさまざまな旋律が響く。人々は音の調和を大切にし、音を通じて感情や思いを伝える文化を育んできた。", "そのほかにも、異なる花心を中心とした街が世界各地に存在している。", "街同士の往来は禁止されておらず、交易や旅も盛んに行われている。その中でも、さまざまな花心を持つ人々が行き交う交易の街、<b>『<ruby>境界市<rt>きょうかいし</rt></ruby>』</b>では、色彩豊かな品物が並ぶ市場には、遠い街から訪れた商人たちの声が響き、異なる文化や価値観が日々交わっている。", "しかし、異なる花心を持つ者同士が深く関わることは、今も珍しい。同じ世界を感じられないことへの戸惑いは、長い歴史の中で、他者との間に見えない隔たりを生んでおり、「どうせ、分かり合えないのだから」という言葉は、いつしか人々の間で当たり前のものとなっていた。", "それでも、分かたれた街々を結ぶ道が途絶えたことはない。", "今も人々は、互いの街を訪れ、言葉を交わし、自分の知らない世界に触れながら暮らしている。"];
 function histHTML(){return `<div class="myth"><div class="lab">共通ハンドアウト</div><h2>世界の歴史</h2>${HIST.map(s=>s[0]==='#'?`<h3 class="mh">${s.slice(1)}</h3>`:`<p>${s}</p>`).join('')}</div>`}
@@ -5276,7 +5278,7 @@ const PHO={"h": {"sub": "失いたくないもの", "body": ["あの古い本に
 const PHO2={"h": {"sub": "色のない返事", "body": ["あの日、花園を出てから、一度も振り返らなかった。振り返ったら、きっと戻ってしまう気がしたから。", "#", "それから自分は、彩都を出て、知らない街をいくつも歩いた。", "潮風で色の抜けた港町の青。雪に埋もれた村の、息をのむような白。山あいの市場に並ぶ、見たこともない果実の赤。新しい色に出逢うたびに、胸の奥がじんわり熱くなる。それは、前と変わらなかった。", "でも、ひとつだけ変わったことがある。綺麗なものを見つけると、隣を見る癖がついたんだ。そこには誰もいないのに。……{A}なら、この景色をどんな音で聞くんだろう。そう考えるたびに、少しだけ息が苦しくなった。", "#", "旅の途中で、小さな手帳を買った。見つけた色を、言葉で書き留めておくために。", "最初は、全然書けなかった。「綺麗」としか出てこない自分が、悔しかった。でも、毎日少しずつ書いているうちに、気づいたことがある。どうして綺麗だと思ったのか……その答えは、色の中じゃなくて、見ていたときの自分の気持ちの中にあるんだって。", "あの日、{A}に聞かれて答えられなかったこと。今なら、少しだけ話せる気がする。", "#", "手帳は、もう半分以上埋まった。どのページも、本当は誰に読んでほしいのか、自分が一番よくわかってる。", "それでも、手紙は書けなかった。また傷つけてしまうかもしれない。{A}はもう、新しい音の中で、笑って暮らしているかもしれない。……そう思うと、ペンが止まる。", "会いたい。でも、会いに行く資格があるのか、わからない。そうやって、一年が過ぎた。"]}, "r": {"sub": "最後の一行", "body": ["{S}の背中を見送った日から、花園には行かなくなった。あの音を聞いたら、きっと泣いてしまうから。", "#", "それから私は、いろんな場所へ音を聞きに行った。", "遠い海の、ゆっくり呼吸するみたいな波の音。雪が積もる夜の、世界がそっと息を潜める音。春の訪れを告げる、小さな花がほころぶ音。どれも、本当に綺麗だった。", "でも、美しい音に出逢うたびに、私は誰もいない隣に話しかけそうになる。……{S}なら、この音をどんな色で見るんだろう。わからないことが、前よりもずっと寂しくなった。", "#", "ある春の夜、引き出しの奥から、あのノートを見つけた。二人で作った、色と音の辞典。", "ページをめくると、{S}の言葉が並んでいた。『嬉しい』……黄色に、少しだけ橙色が混ざった色。あったかくて、眩しすぎなくて、ずっと見ていたくなる色。", "私には、その色は見えない。でも、読んだ瞬間、胸の奥で、小さな鈴がいくつも鳴った気がした。", "……そうか。私はもう、{S}の世界を少しだけ知っていたんだ。花心を交換しなくても、同じものを感じられなくても。{S}が一生懸命探してくれた言葉が、ちゃんと私の中に残っていた。", "#", "私は、知りたいって気持ちばかりで、{S}の言葉をちゃんと待ってあげられなかったのかもしれない。", "今度は、問いかけるだけじゃなくて、話がしたい。{S}が何を見てきたのか、私が何を聞いてきたのか。わからないところも含めて、全部。", "そう思ったら、自然とペンを握っていた。何度も書き直して、最後に書き足したのは、この一言だった。", "『{S}のことをちゃんと知りたい。』", "ノートの最後のページは、まだ空いたまま。……でも、その最後の一行は、ひとりじゃなくて、{S}と一緒に書きたい。"]}};
 function phoHTML(w,D){const o=(D||PHO)[w];if(!o)return'';
  const wm=(D||PHO)===PHO?`<div class="phowm" aria-hidden="true" style="background-image:url(img/pho_${w}.webp)"></div>`:'';
- return `<div class="myth phom">${wm}<p class="phosub">「${o.sub}」</p>${o.body.map(s=>s==='#'?'<hr class="lsep">':s==='%'?'<div style="height:1.4em"></div>':`<p>${nm(esc(s))}</p>`).join('')}</div>`}
+ return `<div class="myth phom">${wm}<p class="phosub">「${o.sub}」</p>${o.body.map(s=>s==='#'?'<hr class="lsep">':s==='%'?'<div style="height:1.4em"></div>':`<p${/^[「『]/.test(s)?' class="q"':''}>${nm(esc(s))}</p>`).join('')}</div>`}
 const HOWARN='<p class="howarn">このハンドアウトは、あなただけのものです。<br>ミュートにして、相手には見せずに読みましょう。</p>';
 function panelPriv(){
  const r=st.role||'both';const it=FLOW[st.f];const D=it.d===2?PHO2:PHO;const nx=it.d===2?'第六幕へ →':'第五幕へ →';
