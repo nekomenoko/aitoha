@@ -5278,7 +5278,7 @@ function panelLib(){
   if(s[0]==='#'){part=1;pg={t:s.slice(1),b:[]};pages.push(pg);return}
   if(part===0)intro.push(s);else if(part===1)pg.b.push(s);else outro.push(s)});
  const wm=`<div class="libwm" aria-hidden="true"><span style="background-image:url(${$('#figH_n img').getAttribute('src')})"></span><span style="background-image:url(${$('#figR_n img').getAttribute('src')})"></span></div>`;
- page.innerHTML=`<div class="pn libpn">${wm}<div class="myth"><div class="lab">追加ハンドアウト</div><h2>大樹の洞</h2>
+ page.innerHTML=`<div class="pn libpn">${wm}<p class="howarn" style="position:relative;z-index:1">ミュートにして読みましょう。</p><div class="myth"><div class="lab">追加ハンドアウト</div><h2>大樹の洞</h2>
  <div class="libin">${intro.map(s=>`<p>${rb(s)}</p>`).join('')}</div>
  <div class="book"><div class="bk-cap">― 始まりの花園にまつわる伝承 ―</div><div class="bk-pages">${pages.map(p=>`<div class="bk-page"><h3>${p.t}</h3><p>${p.b.map(rb).join('')}</p></div>`).join('')}</div></div>
  <div class="libout">${outro.map(s=>`<p>${rb(s)}</p>`).join('')}</div></div>
