@@ -221,6 +221,8 @@ input[readonly]{opacity:.65}
 .gd{display:flex;gap:14px;align-items:center;margin:10px 0;padding:12px 14px;line-height:1.75;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px}.gd .gk{flex:0 0 6.2em;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:.78em;line-height:1.35;padding:8px 4px;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:rgba(244,239,232,.9);letter-spacing:.04em}.gd>span:last-child{flex:1}.pn .phosub{text-indent:0!important;text-align:left;margin:4px 0 18px!important;font-size:19px!important;font-weight:600;letter-spacing:.06em;color:var(--ink)!important;line-height:1.6}
 .rdbtn.done{border-color:rgba(140,200,150,.6);color:#bfe6c6}
 #readPill{background:rgba(120,190,140,.18);border:1px solid rgba(140,200,150,.55);color:#cfeed5;font-weight:600}
+.rpend{margin:22px 0 6px!important;padding:14px 16px;border-left:2px solid rgba(190,210,240,.55);background:rgba(190,210,240,.07);font-family:"Shippori Mincho";font-size:15px!important;line-height:1.9;color:var(--ink);animation:rpIn 1.6s ease both}
+@keyframes rpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .howarn{margin:0 0 28px!important;font-size:11.5px!important;line-height:1.8;color:#e8676a!important;text-align:center}.gsub{font-size:.85em;opacity:.6}@media(max-width:520px){.gd{gap:12px;padding:10px 12px}.gd .gk{flex-basis:5.2em}}.glead{line-height:1.9;margin:4px 0 14px}
 .gdot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}.gdot.h{background:#f3a35c;box-shadow:0 0 8px #f3a35c}.gdot.r{background:#fff;box-shadow:0 0 8px #fff}
 .row.grow{display:flex;gap:10px;margin-top:18px}.row.grow .btn{flex:1}
@@ -4917,7 +4919,7 @@ const FLOW=[
  {k:'text',s:'prologue',th:'night',name:'プロローグ'},
  {k:'handout',th:'night',name:'ハンドアウト'},
  {k:'text',s:'act1',th:'dusk',fx:'rain',name:'第一幕｜あなたには、どう見える？'},
- {k:'rp',id:'rp1',name:'第一幕｜あなたには、どう見える？',th:'dusk',fx:'rain',title:'雨宿り',min:5,
+ {k:'rp',id:'rp1',name:'第一幕｜あなたには、どう見える？',th:'dusk',fx:'rain',title:'雨宿り',min:5,endMsg:'雨が小雨になってきた。そろそろ家に帰らないと。',
    body:['無垢花や花園に来た理由について話してみましょう。自分が感じているものを、自分の言葉で相手に伝えてください。相手の話を聞いて、気になったことがあれば自由に質問して構いません。大切なのは、正確に伝えることではありません。相手に伝えようとすることです。'],
    cards:[{w:'h',lab:'無垢花について',x:'橙色、桃色、淡い金色など、いくつもの色が花びらの上でゆっくりと溶け合っている。まるで、夕暮れの空を小さく切り取ったような花。'},
           {w:'r',lab:'無垢花について',x:'細く柔らかな旋律。どこか懐かしく、少しだけ寂しい。誰かを待ち続けているような音がする花。'}],
@@ -5125,11 +5127,14 @@ function panelRP(it){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   if(tmr){clearInterval(tmr);tmr=null;$('#tS').textContent='再開';return}
   $('#tS').textContent='一時停止';
-  tmr=setInterval(()=>{remain--;$('#tm')&&($('#tm').textContent=fmt(Math.max(0,remain)));if(remain<=0){clearInterval(tmr);tmr=null;chime();$('#tS').textContent='タイマー開始';toast('目安の時間になりました')}},1000);
+  tmr=setInterval(()=>{remain--;$('#tm')&&($('#tm').textContent=fmt(Math.max(0,remain)));if(remain<=0){clearInterval(tmr);tmr=null;chime();$('#tS').textContent='タイマー開始';if(it.endMsg)showRpEnd(it.endMsg);else toast('目安の時間になりました')}},1000);
  };
  $('#tR').onclick=()=>{clearInterval(tmr);tmr=null;remain=it.min*60;$('#tm').textContent=fmt(remain);$('#tS').textContent='タイマー開始'};
  $('#go').onclick=()=>{clearInterval(tmr);tmr=null;nextPanel()};
 }
+// 自由ロールプレイの時間が来たときの、場面の変化を知らせる一文
+function showRpEnd(msg){const tr=page.querySelector('.trow');if(!tr||page.querySelector('.rpend'))return;
+ tr.insertAdjacentHTML('beforebegin',`<p class="rpend">${msg}</p>`);const el=page.querySelector('.rpend');el.scrollIntoView({behavior:'smooth',block:'center'})}
 const FIXED={'嬉しい':{h:'黄色に、少しだけ橙色が混ざった色。あったかくて、眩しすぎなくて、ずっと見ていたくなる色。',r:'小さな鈴が、いくつも重なるような音。'}};
 function fixDict(){for(const w in FIXED)st.data.dict[w]={...FIXED[w]}}
 function panelDict(){
