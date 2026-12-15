@@ -5580,6 +5580,7 @@ function applySenses(){
   // 第七幕「雨の音が、ふっと遠のいた。」から雨音をゆっくり消す
   const it7=FLOW[st.f];const hush=it7&&it7.k==='text'&&it7.s==='act7'&&st.l>=idxOf(S.act7,'雨の音が、ふっと遠のいた。');
   for(const k in layers){let v=prof[k]||0;if(mk)v=(k==='rain'||k==='wind')?v*.6:0;if(bp[k])v=Math.max(v,bp[k]);
+   if(it7&&it7.k==='choice'){layers[k].gain.setTargetAtTime(0,t,1.2);continue} // 最後の選択の画面では環境音（SE）を鳴らさない
    if(hush&&(k==='rain'||k==='wind')){layers[k].gain.setTargetAtTime(0,t,1.8);continue}
    layers[k].gain.setTargetAtTime(cur.sound?v:0,t,1.5)}
 }
