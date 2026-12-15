@@ -5615,9 +5615,20 @@ function readBtnHTML(){const r=st.role;if(!r||r==='both')return'';const d=readDo
  return `<button class="btn ghost rdbtn${d?' done':''}" id="rdb">${d?'読み終わりました ✓':'読み終わった'}</button>`}
 function bindReadBtn(){const b=$('#rdb');if(!b)return;b.onclick=()=>{st.data.read=st.data.read||{};const v=!readDone(st.f);if(v)st.data.read[st.f]=1;else delete st.data.read[st.f];
  b.classList.toggle('done',v);b.textContent=v?'読み終わりました ✓':'読み終わった';save();updReadPill()};updReadPill()}
+function partnerRead(){return !!(RM&&partner&&partner.presence&&Array.isArray((partner.presence.d||{}).rdl)&&partner.presence.d.rdl.includes(st.f))}
+let autoF=-1;
 function updReadPill(){const el=$('#readPill');if(!el)return;
- const ok=isHoPanel()&&RM&&partner&&partner.presence&&Array.isArray((partner.presence.d||{}).rdl)&&partner.presence.d.rdl.includes(st.f)&&panelMode;
- el.classList.toggle('hidden',!ok)}
+ const onHo=isHoPanel()&&panelMode,linked=!!(RM&&partner)&&st.role&&st.role!=='both';
+ el.classList.toggle('hidden',!(onHo&&partnerRead()));
+ if(!onHo)return;
+ // 二人がつながっているときは、次へ進むボタンの代わりに案内を出し、二人とも「読み終わった」を押したら自動で進む
+ const go=$('#go'),nt=$('#rdnote');
+ if(go)go.style.display=linked?'none':'';
+ if(linked&&!nt&&$('#rdb'))$('#rdb').insertAdjacentHTML('afterend','<p class="note" id="rdnote" style="width:100%;margin:6px 0 0">二人とも「読み終わった」を押すと、次へ進みます。</p>');
+ if(!linked&&nt)nt.remove();
+ if(linked&&readDone(st.f)&&partnerRead()&&autoF!==st.f){autoF=st.f;const f=st.f;toast('二人とも読み終わりました');
+  setTimeout(()=>{if(st.f===f&&panelMode)nextPanel()},1400)}
+}
 function ownData(){const r=st.role;if(!r||r==='both')return{};const d={};for(const w of WORDS)d[w]=((st.data.dict[w]||{})[r]||'').slice(0,40);
  const c=st.data.choice||{};return{rdl:Object.keys(st.data.read||{}).map(Number).slice(-20),dict:d,love:((st.data.love||{})[r]||'').slice(0,200),ch:c[r]||'',cf:c.f||'',cfT:st.data.choiceFT||0}}
 function syncOut(){if(!RM)return;clearTimeout(syncT);syncT=setTimeout(()=>{
