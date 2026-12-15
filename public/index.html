@@ -5141,7 +5141,7 @@ function fixDict(){for(const w in FIXED)st.data.dict[w]={...FIXED[w]}}
 function panelDict(){
  fixDict();const d=st.data.dict;
  page.innerHTML=`<div class="pn"><h2>色と音の辞典</h2>
- <div class="dguide"><div class="hot">二人で辞典を作りましょう。</div><p class="ind" style="margin:0"><ruby>色<rt>しき</rt></ruby>には、雨や風の音など、この世界のすべての音がわかりません。</p><p class="ind" style="margin:0"><ruby>天音<rt>あまね</rt></ruby>には、赤や青といった、この世界のすべての色がわかりません。</p><p class="ind">だからこそ、言葉で伝え合ってください。</p>
+ <div class="dguide"><div class="hot">二人で辞典を作りましょう。</div><p class="ind"><ruby>色<rt>しき</rt></ruby>には、この世界の雨や風などの音がわかりません。<ruby>天音<rt>あまね</rt></ruby>には、この世界の赤や青といった色がわかりません。だからこそ、言葉で伝え合ってください。</p>
  <div class="hot">書き方のヒント</div><p class="ind">色や音の名前ではなく、それに触れたときの気持ちや思い出す場面を想像してみるといいでしょう。書いたら声に出して相手に伝え、気になったことは聞いてみましょう。正しい答えはありません。</p>
  <div class="hot">書き方の例</div><p class="ind">「寒い日に家に帰ったら、部屋がほんのり暖かかったときのような色」<br>「誰かが自分の名前を、そっと呼んでくれたときのような音」</p></div>
  <div class="dict">${WORDS.map((w,i)=>FIXED[w]?`<div class="dw fixed haswm"><div class="wm" aria-hidden="true"><span style="background-image:url(${$('#figH_laugh img').getAttribute('src')})"></span><span style="background-image:url(${$('#figR_laugh img').getAttribute('src')})"></span></div><div class="w">『${w}』</div>
