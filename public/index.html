@@ -5173,8 +5173,7 @@ function panelChoice(){
  const c=st.data.choice;
  const r=(name,val,label)=>`<label><input type="radio" name="${name}" value="${val}" ${c[name]===val?'checked':''}> ${label}</label>`;
  page.innerHTML=`<div class="pn"><div class="lab">第九幕</div><h2>選んだ世界</h2>
- <p>二人で話し合いながら二つのことを決めて下さい。一つは、花心を交換するかどうか。もう一つは、これからも共に生きるか、別々の道を歩むか……愛の正しさを決めるものではありませんので、あなたの願いを選んでください。</p>
- <p>共感の儀は、花心を交換したかどうかではなく、一生に一度しか選択できません。</p>
+ <p>二人で話し合いながら二つのことを決めて下さい。一つは、花心を交換するかどうか。もう一つは、これからも共に生きるか、別々の道を歩むか……愛の正しさを決めるものではありませんので、あなたの願いを選んでください。共感の儀は、花心を交換してもしなくても一生に一度だけです。</p>
  <div class="fld h" style="margin-top:14px"><span><svg class="brush" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2.5C6.5 2.5 2.2 6.6 2.2 11.6c0 5 4.2 9.4 9.5 9.4 1.6 0 2.5-.9 2.5-2.1 0-.6-.3-1-.6-1.4-.3-.4-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6h2.1c2.9 0 5-2 5-4.9 0-4.3-4.4-7.3-9.8-7.3zM6.6 12.4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm2.9-4.2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.1 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg> <ruby>色<rt>しき</rt></ruby>の願い</span></div>
  <div class="opt">${r('h','keep','自分の色を持ち続けたい')}${r('h','ex','<ruby>天音<rt>あまね</rt></ruby>の音を聞いてみたい')}</div>
  <div class="fld r"><span>♪ <ruby>天音<rt>あまね</rt></ruby>の願い</span></div>
