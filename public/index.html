@@ -129,8 +129,6 @@ body.mono{filter:grayscale(1)}
 .roles small{font-size:12px;color:var(--muted);line-height:1.7;display:block}
 .roles button.pc{align-items:flex-start}
 .roles button.pc .thumb{width:92px;height:150px;border-radius:10px}
-.roles button[data-r="both"]{align-items:flex-start}
-.roles button[data-r="both"] .thumb{width:72px;height:124px;border-radius:10px;flex:0 0 auto}
 .roles .intro{display:block;font-family:"Shippori Mincho";font-size:13.5px;line-height:1.85;color:var(--ink);margin:2px 0 8px}
 @media(max-width:420px){.roles button.pc .thumb{width:72px;height:124px}.roles .intro{font-size:13px}}
 .fig{position:absolute;left:50%;top:0;height:72%;max-height:620px;aspect-ratio:3/4;transform:translate(-50%,14px);opacity:0;pointer-events:none;
@@ -5758,7 +5756,7 @@ function roleSelect(cb){
  <div class="roles">
   <button data-r="h" class="pc"><span class="thumb" style="background-image:url(img/role_h.webp);background-size:cover;background-position:center top"></span><span><b style="color:#f3a35c"><svg class="brush" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2.5C6.5 2.5 2.2 6.6 2.2 11.6c0 5 4.2 9.4 9.5 9.4 1.6 0 2.5-.9 2.5-2.1 0-.6-.3-1-.6-1.4-.3-.4-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6h2.1c2.9 0 5-2 5-4.9 0-4.3-4.4-7.3-9.8-7.3zM6.6 12.4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm2.9-4.2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.1 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg> <ruby>色<rt>しき</rt></ruby></b><span class="intro">色の世界に生きる。<br>綺麗なものを見つけると誰かに言わずにいられない性格。</span><small>（画面はカラー。BGMは流れますが、効果音は鳴りません）</small></span></button>
   <button data-r="r" class="pc"><span class="thumb" style="background-image:url(img/role_r.webp);background-size:cover;background-position:center top"></span><span><b style="color:#7fb6e8">♪ <ruby>天音<rt>あまね</rt></ruby></b><span class="intro">音の世界に生きる。<br>気になったことは最後まで知りたくて小さなノートに書き留めるような性格。</span><small>（画面は白黒。BGMと効果音が流れます。音量を上げてください）</small></span></button>
-  <button data-r="both"><span class="thumb" style="background-image:url(img/role_both.webp);background-size:cover;background-position:center top"></span><span><b>一台で二人</b><small>一つの画面を二人で囲む。色も音もあります。</small></span></button>
+  <button data-r="both" class="pc"><span class="thumb" style="background-image:url(img/role_both.webp);background-size:cover;background-position:center top"></span><span><b>一台で二人</b><small>一つの画面を二人で囲む。色も音もあります。</small></span></button>
  </div>`);
  m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ensureAudio();m.remove();const r=b.dataset.r;if(SYNC&&r!=='both'&&!RM)connectModal(()=>cb(r));else cb(r)});
 }
