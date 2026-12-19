@@ -272,7 +272,8 @@ body.hlmode .hlarea{-webkit-user-select:none;user-select:none;touch-action:none;
 .libwm span{width:190px;height:100%;background:no-repeat 50% 0/auto 165%}.libwm span+span{margin-left:-40px}.libwm span:first-child{width:230px;background-position:42% 0}
 .libwm span.bk{width:200px;background:no-repeat 50% 0/contain}
 .libwm span.bk+span.bk{margin-left:-30px}
-.libwm{height:420px;opacity:.2}
+.libwm{top:150px;left:-6px;right:-6px;height:auto;opacity:.2;-webkit-mask-image:none;mask-image:none}
+.libwm span.pair{width:100%;aspect-ratio:3/2;background:no-repeat 50% 50%/contain}
 .book{margin:26px -6px 22px;padding:18px 16px 20px;border-radius:6px;background:linear-gradient(90deg,#efe3c8 0%,#f7eedb 46%,#d9c9a6 50%,#f7eedb 54%,#efe3c8 100%);color:#3d3226;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 40px rgba(120,90,40,.25)}
 .bk-cap{text-align:center;font-family:"Shippori Mincho";font-size:12px;letter-spacing:.3em;color:#7a6446;margin-bottom:10px}
 .bk-pages{display:flex;gap:28px}.bk-page{flex:1;min-width:0}
@@ -5278,7 +5279,7 @@ function panelLib(){
  LIB.forEach(s=>{if(s==='#'){part=2;return}
   if(s[0]==='#'){part=1;pg={t:s.slice(1),b:[]};pages.push(pg);return}
   if(part===0)intro.push(s);else if(part===1)pg.b.push(s);else outro.push(s)});
- const rr=st.role||'both';const wm=`<div class="libwm" aria-hidden="true">${(rr==='both'?['h','r']:[rr]).map(w=>`<span class="bk" style="background-image:url(img/back_${w}.webp)"></span>`).join('')}</div>`;
+ const wm=`<div class="libwm" aria-hidden="true"><span class="pair" style="background-image:url(img/fig_door.webp)"></span></div>`;
  page.innerHTML=`<div class="pn libpn">${wm}<p class="howarn" style="position:relative;z-index:1">ミュートにして読みましょう。</p><div class="hlarea" data-hk="lib"><div class="myth"><div class="lab">追加ハンドアウト</div><h2>大樹の洞</h2>
  <div class="libin">${intro.map(s=>`<p>${rb(s)}</p>`).join('')}</div>
  <div class="book"><div class="bk-cap">― 始まりの花園にまつわる伝承 ―</div><div class="bk-pages">${pages.map(p=>`<div class="bk-page"><h3>${p.t}</h3><p>${p.b.map(rb).join('')}</p></div>`).join('')}</div></div>
