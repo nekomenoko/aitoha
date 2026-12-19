@@ -224,6 +224,11 @@ input[readonly]{opacity:.65}
 .rpend{margin:22px 0 6px!important;padding:14px 16px;border-left:2px solid rgba(190,210,240,.55);background:rgba(190,210,240,.07);font-family:"Shippori Mincho";font-size:15px!important;line-height:1.9;color:var(--ink);animation:rpIn 1.6s ease both}
 @keyframes rpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .dguide .hot{margin:18px 0 4px;font-size:12px;letter-spacing:.12em;color:var(--muted)}.dguide p.ind{padding-left:1em}
+mark.hl{background:linear-gradient(transparent 52%,rgba(255,212,90,.5) 52%);color:inherit;padding:0;border-radius:2px}
+mark.hl.pre{background:linear-gradient(transparent 52%,rgba(255,212,90,.32) 52%)}
+body.hlmode .hlarea{-webkit-user-select:none;user-select:none;touch-action:none;cursor:text}
+.hlfab{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,212,90,.45);background:rgba(28,26,40,.9);color:#f4efe8;font-size:13px;letter-spacing:.06em;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.hlfab.on{background:rgba(255,212,90,.9);color:#2a2230;border-color:transparent;font-weight:700}
 .howarn{margin:0 0 28px!important;font-size:11.5px!important;line-height:1.8;color:#e8676a!important;text-align:center}.gsub{font-size:.85em;opacity:.6}@media(max-width:520px){.gd{gap:12px;padding:10px 12px}.gd .gk{flex-basis:5.2em}}.glead{line-height:1.9;margin:4px 0 14px}
 .gdot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}.gdot.h{background:#f3a35c;box-shadow:0 0 8px #f3a35c}.gdot.r{background:#fff;box-shadow:0 0 8px #fff}
 .row.grow{display:flex;gap:10px;margin-top:18px}.row.grow .btn{flex:1}
@@ -4995,6 +5000,41 @@ function setTheme(item){
  applySenses();updateBg();updateFig(item);
 }
 function clearPage(){page.innerHTML='';hidePanel()}
+// ---- ハンドアウトのマーカー（なぞった所に線を引く。自分の端末にだけ保存され、相手には見えない） ----
+let hlMode=false;
+function hlRanges(k){st.data.hl=st.data.hl||{};return st.data.hl[k]=st.data.hl[k]||[]}
+function hlTextNodes(root){const out=[];const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('rt')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while((n=w.nextNode()))out.push(n);return out}
+function hlOffset(root,node,off){let pos=0;for(const x of hlTextNodes(root)){if(x===node)return pos+off;pos+=x.length}return -1}
+function hlMerge(rs){rs.sort((a,b)=>a[0]-b[0]);for(let i=0;i<rs.length-1;){if(rs[i+1][0]<=rs[i][1]){rs[i][1]=Math.max(rs[i][1],rs[i+1][1]);rs.splice(i+1,1)}else i++}}
+function hlRender(root,extra){root.innerHTML=root._src;const rs=hlRanges(root.dataset.hk).map(x=>x.slice());if(extra)rs.push(extra);
+ rs.forEach(([s,e],i)=>{if(e<=s)return;let pos=0;for(const x of hlTextNodes(root)){const a=pos,b=pos+x.length;pos=b;if(b<=s||a>=e)continue;
+  let node=x;const ss=Math.max(s,a)-a,ee=Math.min(e,b)-a;if(ee<node.length)node.splitText(ee);if(ss>0)node=node.splitText(ss);
+  const mk=document.createElement('mark');mk.className='hl'+(extra&&i===rs.length-1?' pre':'');node.parentNode.insertBefore(mk,node);mk.appendChild(node)}})}
+function hlCaret(root,x,y){let node,off;
+ if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(!q)return -1;node=q.offsetNode;off=q.offset}
+ else if(document.caretRangeFromPoint){const q=document.caretRangeFromPoint(x,y);if(!q)return -1;node=q.startContainer;off=q.startOffset}else return -1;
+ if(!node||!root.contains(node))return -1;
+ if(node.nodeType!==3){const tn=hlTextNodes(node.childNodes[off]||node);if(!tn.length)return -1;node=tn[0];off=0}
+ if(node.parentElement&&node.parentElement.closest('rt'))return -1;return hlOffset(root,node,off)}
+function hlWrap(key,html){return `<div class="hlarea" data-hk="${key}">${html}</div>`}
+function initHL(scope,host){
+ scope.querySelectorAll('.hlarea').forEach(root=>{if(root._hl)return;root._hl=1;root._src=root.innerHTML;hlRender(root);
+  let s=-1,moved=false;
+  root.addEventListener('pointerdown',e=>{if(!hlMode)return;e.preventDefault();s=hlCaret(root,e.clientX,e.clientY);moved=false;try{root.setPointerCapture(e.pointerId)}catch(_){}});
+  root.addEventListener('pointermove',e=>{if(!hlMode||s<0)return;const c=hlCaret(root,e.clientX,e.clientY);if(c<0||c===s)return;moved=true;hlRender(root,[Math.min(s,c),Math.max(s,c)])});
+  const end=e=>{if(!hlMode||s<0)return;const c=hlCaret(root,e.clientX,e.clientY);const rs=hlRanges(root.dataset.hk);
+   if(!moved||c<0||c===s){const i=rs.findIndex(([a,b])=>s>=a&&s<b);if(i>=0)rs.splice(i,1)}
+   else{rs.push([Math.min(s,c),Math.max(s,c)]);hlMerge(rs)}
+   s=-1;hlRender(root);save()};
+  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',()=>{s=-1;hlRender(root)});
+ });
+ const box=host||document.body;box.querySelectorAll(':scope>.hlfab').forEach(x=>x.remove());
+ if(!scope.querySelector('.hlarea'))return;
+ const b=document.createElement('button');b.className='hlfab';box.appendChild(b);
+ const lab=()=>{b.classList.toggle('on',hlMode);b.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.2 3.6l5.2 5.2-9.9 9.9-5.9.7.7-5.9 9.9-9.9zM3 21h18v1.6H3z"/></svg>${hlMode?'マーカー中':'マーカー'}`;document.body.classList.toggle('hlmode',hlMode)};
+ b.onclick=()=>{hlMode=!hlMode;lab();if(hlMode)toast('強調したい所を指でなぞってください。引いた線をタップすると消せます。')};lab();
+}
+function hlReset(){hlMode=false;document.body.classList.remove('hlmode');document.querySelectorAll('body>.hlfab').forEach(x=>x.remove())}
 function hidePanel(){panelMode=false;$('#panel').classList.add('hidden');logEl.classList.remove('hidden');$('#hint').classList.remove('hidden')}
 function dictTable(withLove){
  fixDict();
@@ -5059,7 +5099,7 @@ function toBottom(smooth=true){userScrolled=false;requestAnimationFrame(()=>logE
 logEl.addEventListener('scroll',()=>{if(atBottom())userScrolled=false;if(!panelMode)setHint()});
 
 function show(anim=true){ // 現在位置を表示
- setTimeout(updReadPill,0);
+ setTimeout(updReadPill,0);hlReset();
  const item=FLOW[st.f];
  const seq=seqFor(item);
  if(seq&&st.l>=seq.length){st.f++;st.l=0;return show(anim)}
@@ -5235,7 +5275,7 @@ function panelHandout(){
  const draw=()=>{
   let body='',foot='';
   if(cur===1){body=termsHTML();foot=`${readBtnHTML()}<button class="btn" id="go">第一幕へ →</button>`}
-  else if(r!=='both'){body=hoHTML(r);foot=`${readBtnHTML()}<button class="btn" data-t="1">用語説明へ →</button>`}
+  else if(r!=='both'){body=hlWrap('ho_'+r,hoHTML(r));foot=`${readBtnHTML()}<button class="btn" data-t="1">用語説明へ →</button>`}
   else if(pstep<2){const w=order[pstep];
    body=`<div style="text-align:center"><div class="lab">個別ハンドアウト</div><h2>${HO[w].name}のハンドアウト</h2><p>${HO[w].name}役の人だけが読んでください。<br>${HO[order[1-pstep]].name}役の人は、画面を見ないでください。</p></div>`;
    foot=`<button class="btn" id="op">${HO[w].name}役が開く</button>`}
@@ -5243,9 +5283,9 @@ function panelHandout(){
   const warn=cur===0?HOWARN:'';
   page.innerHTML=`<div class="pn">${warn}${tabsHTML(tabs,cur)}${body}<div class="row">${foot}</div></div>`;$('#panel').scrollTop=0;
   page.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;draw()});
-  const go=$('#go');if(go)go.onclick=done;bindReadBtn();
-  const op=$('#op');if(op)op.onclick=()=>{const w=order[pstep];page.innerHTML=`<div class="pn">${HOWARN}${hoHTML(w)}<div class="row"><button class="btn" id="cl">読み終えたので閉じる</button></div></div>`;$('#panel').scrollTop=0;
-   $('#cl').onclick=()=>{pstep++;draw()}};
+  const go=$('#go');if(go)go.onclick=done;bindReadBtn();initHL(page);
+  const op=$('#op');if(op)op.onclick=()=>{const w=order[pstep];page.innerHTML=`<div class="pn">${HOWARN}${hlWrap('ho_'+w,hoHTML(w))}<div class="row"><button class="btn" id="cl">読み終えたので閉じる</button></div></div>`;$('#panel').scrollTop=0;initHL(page);
+   $('#cl').onclick=()=>{hlReset();pstep++;draw()}};
  };
  draw();
 }
@@ -5257,16 +5297,16 @@ function showHandoutModal(){const r=st.role||'both';
  const reached=f=>{const i=FLOW.findIndex(f);return i>=0&&i<=rm};
  const mine=r!=='both';
  const tabs=[];
- if(mine&&reached(x=>x.k==='handout'))tabs.push(['個別HO',()=>HOWARN+hoHTML(r)]);
+ if(mine&&reached(x=>x.k==='handout'))tabs.push(['個別HO',()=>HOWARN+hlWrap('ho_'+r,hoHTML(r))]);
  if(reached(x=>x.k==='handout'))tabs.push(['用語説明',termsHTML]);
- if(reached(x=>x.k==='libho'))tabs.push(['大樹の洞',libSimpleHTML]);
- if(mine&&reached(x=>x.k==='privho'&&x.d!==2))tabs.push(['追加HO',()=>HOWARN+phoHTML(r,PHO)]);
- if(mine&&reached(x=>x.k==='privho'&&x.d===2))tabs.push(['一年後HO',()=>HOWARN+phoHTML(r,PHO2)]);
+ if(reached(x=>x.k==='libho'))tabs.push(['大樹の洞',()=>hlWrap('libm',libSimpleHTML())]);
+ if(mine&&reached(x=>x.k==='privho'&&x.d!==2))tabs.push(['追加HO',()=>HOWARN+hlWrap('pho1_'+r,phoHTML(r,PHO))]);
+ if(mine&&reached(x=>x.k==='privho'&&x.d===2))tabs.push(['一年後HO',()=>HOWARN+hlWrap('pho2_'+r,phoHTML(r,PHO2))]);
  if(!tabs.length){modal('<div class="lab">ハンドアウト</div><h2>まだありません</h2><p class="note">物語を進めると、受け取ったハンドアウトをここで読み返せます。</p>');return}
  let cur=0;
  const m=modal('<div id="hoM"></div>');
  const draw=()=>{const box=m.querySelector('#hoM');box.innerHTML=tabsHTML(tabs.map(x=>x[0]),cur)+tabs[cur][1]();
-  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;draw();m.querySelector('.pn').scrollTop=0})};
+  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;draw();m.querySelector('.pn').scrollTop=0});initHL(box,m)};
  draw();
 }
 const LIB=["あの日から、二人の間には以前よりも長い沈黙が流れるようになった。", "ある雨の日。<br>　二人はいつものように花園の大樹の下で雨宿りをしていた。ふと足元に何かがかすったような気がして、地面に目をやると根のすき間に小さな洞が口を開けているのを見つけた。ふだんは苔と根に覆われているその奥には、古びた布の包みがひっそりと置かれていた。包みをほどくと、中から一冊の古い本が現れた。", "ゆっくりページをめくると、表紙の裏にかすれた文字で短い書きつけが残されていた。<br><b>『この本を見つけた、まだ見ぬ誰かへ。私たちも、あなたと同じことを願った。』</b>", "本には、始まりの花園にまつわる二つの言い伝えが記されていた。", "#『白い部屋』", "始まりの花園のどこかにあるとされる、不思議な部屋。", "その場所を知る者はいない。", "想いが通じ合い、本当にそれを必要とする者たちの前にだけ、扉が現れるという。", "その場所では、すべての花心が一時的に静まり、人々は生まれ持った特別な感覚を失うという。", "色を持つ者には色が見えず、音を持つ者には音が聞こえなくなる。", "それは、異なる花心を持つ者同士が、初めて同じ世界に立てる場所だと伝えられている。", "#『共感の儀』", "始まりの花園に咲く無垢花の根元で行われる、古い儀式。", "二人が互いの花心を交換したいと心から願い、その願いが重なったとき、花心は入れ替わるという。", "色を持つ者は音を得て、音を持つ者は色を得る。", "ただし、一度交換した花心は、二度と元には戻らない。", "また、この儀式によって相手の記憶や感情まで理解できるわけではない。", "#", "二人は、長い時間をかけて、その記述を読み返した。", "同じ本を開いている。", "同じ言葉を読んでいる。", "けれど、その言葉が二人の胸に残したものは、少しずつ違っていた。", "やがて本を閉じたとき、二人は互いに何を考えているのか、尋ねることができなかった。"];
@@ -5278,12 +5318,12 @@ function panelLib(){
   if(s[0]==='#'){part=1;pg={t:s.slice(1),b:[]};pages.push(pg);return}
   if(part===0)intro.push(s);else if(part===1)pg.b.push(s);else outro.push(s)});
  const wm=`<div class="libwm" aria-hidden="true"><span style="background-image:url(${$('#figH_n img').getAttribute('src')})"></span><span style="background-image:url(${$('#figR_n img').getAttribute('src')})"></span></div>`;
- page.innerHTML=`<div class="pn libpn">${wm}<p class="howarn" style="position:relative;z-index:1">ミュートにして読みましょう。</p><div class="myth"><div class="lab">追加ハンドアウト</div><h2>大樹の洞</h2>
+ page.innerHTML=`<div class="pn libpn">${wm}<p class="howarn" style="position:relative;z-index:1">ミュートにして読みましょう。</p><div class="hlarea" data-hk="lib"><div class="myth"><div class="lab">追加ハンドアウト</div><h2>大樹の洞</h2>
  <div class="libin">${intro.map(s=>`<p>${rb(s)}</p>`).join('')}</div>
  <div class="book"><div class="bk-cap">― 始まりの花園にまつわる伝承 ―</div><div class="bk-pages">${pages.map(p=>`<div class="bk-page"><h3>${p.t}</h3><p>${p.b.map(rb).join('')}</p></div>`).join('')}</div></div>
- <div class="libout">${outro.map(s=>`<p>${rb(s)}</p>`).join('')}</div></div>
+ <div class="libout">${outro.map(s=>`<p>${rb(s)}</p>`).join('')}</div></div></div>
  <div class="row">${readBtnHTML()}<button class="btn" id="go">第四幕へ →</button></div></div>`;
- $('#go').onclick=nextPanel;bindReadBtn();
+ $('#go').onclick=nextPanel;bindReadBtn();initHL(page);
 }
 const PHO={"h": {"sub": "失いたくないもの", "body": ["あの古い本に書かれていた伝承が、頭から離れない。", "白い部屋。共感の儀。{A}と同じ世界を感じられる場所があって、{A}が聞いている音を、自分にも聞くことができるかもしれない……そんなこと、今まで一度も考えたことがなかった。", "#", "初めて出逢った日、{A}は無垢花の音を教えてくれた。自分には聞こえない、寂しくて、優しい旋律。その音を、いつか聞いてみたいと思ったことは、正直ある。", "でも、自分が好きになったのは、音そのものだけじゃなかったんだ。音の話をするときの、{A}のやわらかい表情。嬉しそうに言葉を探す、あの仕草。自分の知らない世界を、一生懸命に教えてくれる時間。……自分は、それが好きだった。だから、共感の儀の記述を読んだとき、胸がぎゅっと苦しくなった。花心を交換したら、{A}はもう、あの音を聞けなくなる。自分も、ずっと大切にしてきた色を失う。二人が出逢うきっかけになった、お互いの世界を。……そこまでしないと、自分たちは分かり合えないのかな。", "#", "でも、{A}にも色を見せてあげたいって気持ちはある。同じ夕焼けを眺めて、同じ花を綺麗だって思えたら、どんなに嬉しいだろうって何度も何度も思った。でも、もし{A}がその色を見ても、自分と同じように綺麗だと思うとは限らない。世界を交換しても、それでも分かり合えなかったら……今度こそ、自分たちは何を頼りにすればいいんだろうって、怖くなる。白い部屋のことも、ずっと気になってる。色も音もない世界。そこでなら、{A}と同じ場所に立てるのかもしれない。……けど、ふと思うんだ。自分が本当に望んでたのは、{A}と同じものを感じることだったのかな。それとも、違うものを感じながら、隣で一緒に笑い合うことだったのかな。", "#", "最近、綺麗なものを見つけても、{A}に伝えるのが怖くなった。また、うまく説明できなかったら……って。また、{A}にあの寂しそうな顔をさせてしまったら。そう考えているうちに、何も言えなくなった。好きだから、伝えたい。好きだから、傷つけたくない。それなのに、その二つが、どうしても上手く噛み合わない。", "{A}のことが、好きだ。それだけは、今も、少しも変わってない。だからこそ、考えてしまう。もし、自分と一緒にいることで{A}が苦しむなら……離れてあげたほうがいいんじゃないかって。{A}には、{A}の大切な音を聞きながら、幸せに生きてほしい。たとえ、その隣に自分がいなくても……そんなことを考えてしまう自分が、少しだけ、悲しかった。"]}, "r": {"sub": "知りたいという願い", "body": ["あの古い本に書かれていた伝承が、頭から離れない。", "白い部屋。共感の儀。{S}が見ている世界を、私も見ることができる……そんな方法が、本当にあるなんて。本を読んだとき、胸が高鳴るのを、どうしても止められなかった。", "#", "初めて出逢った日、{S}は無垢花の色を教えてくれた。夕暮れみたいに温かくて、帰ってきたくなるような色。私はずっと、その色を見てみたかった。{S}が嬉しそうに話してくれる景色も、大切そうに見つめる花も。いつか、この目で見られたら……どれほど幸せだろうって何度も思った。でも、共感の儀には代償がある。花心を交換したら、私は音を失う。今まで聞いてきた、数えきれないほどの旋律。{S}と出逢った日に聞いた、無垢花の音。それを、二度と聞けなくなる。……怖くないわけじゃない。それでも、思ってしまったんだ。{S}の世界を知ることができるなら、その選択にも、きっと意味があるんじゃないかって。", "最近、{S}が何を感じているのか、わからなくなることが増えた。前は、綺麗なものを見つけるたびに、嬉しそうに教えてくれたのに。今は、私が尋ねると、困ったように笑うことがある。私は、ただ知りたかっただけなの。{S}が何を美しいと思って、何を大切にしているのか。それを知ることが、{S}を愛することだと思ってた。……でも、知ろうとすればするほど、{S}が遠くなっていく。それが、何よりも寂しかった。", "#", "白い部屋の伝承にも、心を惹かれた。そこでは、{S}も私も、花心を持たない。初めて、同じ世界に立てる。……でも、それは本当に、私が望んでいたことなのかな。{S}の色も、私の音もない場所。そこには、二人が大切にしてきた美しさも、きっとない。それに、共感の儀を受けても、{S}の心まで全部わかるわけじゃない……本には、そうも書いてあった。それでも私は、{S}の世界を知りたい。その願いだけは、今も消えてくれない。", "{S}のことが、好き。だから、もっと知りたい。けれど、私の「知りたい」っていう気持ちが、{S}を苦しめているのかもしれない。私のために言葉を探して、答えられずに俯く{S}を見るたびに、胸の奥がずきっと痛む。もし、私と一緒にいることで、{S}が自由に笑えなくなるなら……離れてあげたほうがいいのかもしれない。{S}には、{S}の大切な景色を見ながら、幸せに生きてほしい。たとえ、その隣に私がいなくても。", "%", "でも本当は、もう一度だけ……。"]}};
 const PHO2={"h": {"sub": "色のない返事", "body": ["あの日、花園を出てから、一度も振り返らなかった。振り返ったら、きっと戻ってしまう気がしたから。", "#", "それから自分は、彩都を出て、知らない街をいくつも歩いた。", "潮風で色の抜けた港町の青。雪に埋もれた村の、息をのむような白。山あいの市場に並ぶ、見たこともない果実の赤。新しい色に出逢うたびに、胸の奥がじんわり熱くなる。それは、前と変わらなかった。", "でも、ひとつだけ変わったことがある。綺麗なものを見つけると、隣を見る癖がついたんだ。そこには誰もいないのに。……{A}なら、この景色をどんな音で聞くんだろう。そう考えるたびに、少しだけ息が苦しくなった。", "#", "旅の途中で、小さな手帳を買った。見つけた色を、言葉で書き留めておくために。", "最初は、全然書けなかった。「綺麗」としか出てこない自分が、悔しかった。でも、毎日少しずつ書いているうちに、気づいたことがある。どうして綺麗だと思ったのか……その答えは、色の中じゃなくて、見ていたときの自分の気持ちの中にあるんだって。", "あの日、{A}に聞かれて答えられなかったこと。今なら、少しだけ話せる気がする。", "#", "手帳は、もう半分以上埋まった。どのページも、本当は誰に読んでほしいのか、自分が一番よくわかってる。", "それでも、手紙は書けなかった。また傷つけてしまうかもしれない。{A}はもう、新しい音の中で、笑って暮らしているかもしれない。……そう思うと、ペンが止まる。", "会いたい。でも、会いに行く資格があるのか、わからない。そうやって、一年が過ぎた。"]}, "r": {"sub": "最後の一行", "body": ["{S}の背中を見送った日から、花園には行かなくなった。あの音を聞いたら、きっと泣いてしまうから。", "#", "それから私は、いろんな場所へ音を聞きに行った。", "遠い海の、ゆっくり呼吸するみたいな波の音。雪が積もる夜の、世界がそっと息を潜める音。春の訪れを告げる、小さな花がほころぶ音。どれも、本当に綺麗だった。", "でも、美しい音に出逢うたびに、私は誰もいない隣に話しかけそうになる。……{S}なら、この音をどんな色で見るんだろう。わからないことが、前よりもずっと寂しくなった。", "#", "ある春の夜、引き出しの奥から、あのノートを見つけた。二人で作った、色と音の辞典。", "ページをめくると、{S}の言葉が並んでいた。『嬉しい』……黄色に、少しだけ橙色が混ざった色。あったかくて、眩しすぎなくて、ずっと見ていたくなる色。", "私には、その色は見えない。でも、読んだ瞬間、胸の奥で、小さな鈴がいくつも鳴った気がした。", "……そうか。私はもう、{S}の世界を少しだけ知っていたんだ。花心を交換しなくても、同じものを感じられなくても。{S}が一生懸命探してくれた言葉が、ちゃんと私の中に残っていた。", "#", "私は、知りたいって気持ちばかりで、{S}の言葉をちゃんと待ってあげられなかったのかもしれない。", "今度は、問いかけるだけじゃなくて、話がしたい。{S}が何を見てきたのか、私が何を聞いてきたのか。わからないところも含めて、全部。", "そう思ったら、自然とペンを握っていた。何度も書き直して、最後に書き足したのは、この一言だった。", "『{S}のことをちゃんと知りたい。』", "ノートの最後のページは、まだ空いたまま。……でも、その最後の一行は、ひとりじゃなくて、{S}と一緒に書きたい。"]}};
@@ -5293,12 +5333,13 @@ function phoHTML(w,D){const o=(D||PHO)[w];if(!o)return'';
 const HOWARN='<p class="howarn">このハンドアウトは、あなただけのものです。<br>ミュートにして、相手には見せずに読みましょう。</p>';
 function panelPriv(){
  const r=st.role||'both';const it=FLOW[st.f];const D=it.d===2?PHO2:PHO;const nx=it.d===2?'第六幕へ →':'第五幕へ →';
- if(r!=='both'){page.innerHTML=`<div class="pn">${HOWARN}${phoHTML(r,D)}<div class="row">${readBtnHTML()}<button class="btn" id="go">${nx}</button></div></div>`;$('#go').onclick=nextPanel;bindReadBtn();return}
+ const hk=w=>'pho'+(it.d===2?2:1)+'_'+w;
+ if(r!=='both'){page.innerHTML=`<div class="pn">${HOWARN}${hlWrap(hk(r),phoHTML(r,D))}<div class="row">${readBtnHTML()}<button class="btn" id="go">${nx}</button></div></div>`;$('#go').onclick=nextPanel;bindReadBtn();initHL(page);return}
  let k=0;const order=['h','r'];
  const cover=()=>{if(k>=2){page.innerHTML=`<div class="pn" style="text-align:center"><h2>準備ができました</h2><p>二人とも、追加ハンドアウトを読み終えましたか？</p><div class="row" style="justify-content:center"><button class="btn" id="go">${nx}</button></div></div>`;$('#go').onclick=nextPanel;return}
   const w=order[k];
   page.innerHTML=`<div class="pn" style="text-align:center"><div class="lab">追加ハンドアウト</div><h2>${HO[w].name}のハンドアウト</h2><p>${HO[w].name}役の人だけが読んでください。<br>${HO[order[1-k]].name}役の人は、画面を見ないでください。</p><div class="row" style="justify-content:center"><button class="btn" id="op">${HO[w].name}役が開く</button></div></div>`;
-  $('#op').onclick=()=>{page.innerHTML=`<div class="pn">${HOWARN}${phoHTML(w,D)}<div class="row"><button class="btn" id="cl">読み終えたので閉じる</button></div></div>`;$('#panel').scrollTop=0;$('#cl').onclick=()=>{k++;cover()}}};
+  $('#op').onclick=()=>{page.innerHTML=`<div class="pn">${HOWARN}${hlWrap(hk(w),phoHTML(w,D))}<div class="row"><button class="btn" id="cl">読み終えたので閉じる</button></div></div>`;$('#panel').scrollTop=0;initHL(page);$('#cl').onclick=()=>{hlReset();k++;cover()}}};
  cover();
 }
 function panelTrialEnd(){
