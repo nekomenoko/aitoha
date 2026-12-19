@@ -240,7 +240,8 @@ body.hlmode .hlarea{-webkit-user-select:none;user-select:none;touch-action:none;
 #title>*:not(.tbg-blur):not(.tbg):not(.tshade){position:relative;z-index:1}
 #title .tbg-blur{position:absolute;inset:-40px;background:url(img/title.jpg) center/cover no-repeat;filter:blur(28px) brightness(.45) saturate(.9)}
 #title .tbg{position:absolute;inset:0;background:url(img/title.jpg) center top/cover no-repeat}
-#title .tshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,10,24,.85) 0%,rgba(10,10,24,.74) 30%,rgba(10,10,24,.45) 39%,rgba(10,10,24,.08) 50%,rgba(10,10,24,0) 58%,rgba(10,10,24,.35) 80%,rgba(10,10,24,.7) 100%)}
+@media (max-aspect-ratio:4/5){#title .tbg{position:absolute;inset:18% 0 0 0;background:url(img/title.jpg) center top/cover no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 9%);mask-image:linear-gradient(to bottom,transparent 0,#000 9%)}}
+#title .tshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,10,24,.85) 0%,rgba(10,10,24,.6) 22%,rgba(10,10,24,.3) 32%,rgba(10,10,24,.05) 42%,rgba(10,10,24,0) 58%,rgba(10,10,24,.35) 80%,rgba(10,10,24,.7) 100%)}
 #title .flower{display:none}
 #title>.playinfo{position:absolute!important;left:0;right:0;top:max(18px,3vh);text-align:center;font-family:"Zen Kaku Gothic New";font-size:11px;line-height:1.8;letter-spacing:.2em;color:rgba(244,239,232,.5);text-shadow:0 1px 6px rgba(0,0,0,.6)}#title>.credit{position:absolute!important;left:0;right:0;bottom:max(28px,4vh);text-align:center;margin:0}#title .credit{font-family:"Zen Kaku Gothic New";font-size:11px;letter-spacing:.2em;color:rgba(244,239,232,.7);text-shadow:0 1px 6px rgba(0,0,0,.8);margin-top:12px}
 #title .sub-top{margin:0 0 4px}#title .tttl h1{margin-top:6px}#title .meta2{line-height:1.9;margin-top:16px}
