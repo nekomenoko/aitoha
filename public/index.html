@@ -227,8 +227,9 @@ input[readonly]{opacity:.65}
 mark.hl{background:linear-gradient(transparent 52%,rgba(255,212,90,.5) 52%);color:inherit;padding:0;border-radius:2px}
 mark.hl.pre{background:linear-gradient(transparent 52%,rgba(255,212,90,.32) 52%)}
 body.hlmode .hlarea{-webkit-user-select:none;user-select:none;touch-action:none;cursor:text}
-.hlfab{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,212,90,.45);background:rgba(28,26,40,.9);color:#f4efe8;font-size:13px;letter-spacing:.06em;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.hlfab.on{background:rgba(255,212,90,.9);color:#2a2230;border-color:transparent;font-weight:700}
+.hlfab{position:fixed;right:6px;width:max-content;max-width:96px;top:50%;transform:translateY(-50%);z-index:9999;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,212,90,.45);background:rgba(28,26,40,.9);color:#f4efe8;font-size:13px;letter-spacing:.06em;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.hlfab small{flex-basis:100%;text-align:center;font-size:10px;font-weight:400;line-height:1.5;letter-spacing:0;opacity:.8}
+.hlfab.on{border-radius:16px;background:rgba(255,212,90,.9);color:#2a2230;border-color:transparent;font-weight:700}
 .howarn{margin:0 0 28px!important;font-size:11.5px!important;line-height:1.8;color:#e8676a!important;text-align:center}.gsub{font-size:.85em;opacity:.6}@media(max-width:520px){.gd{gap:12px;padding:10px 12px}.gd .gk{flex-basis:5.2em}}.glead{line-height:1.9;margin:4px 0 14px}
 .gdot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}.gdot.h{background:#f3a35c;box-shadow:0 0 8px #f3a35c}.gdot.r{background:#fff;box-shadow:0 0 8px #fff}
 .row.grow{display:flex;gap:10px;margin-top:18px}.row.grow .btn{flex:1}
@@ -5006,7 +5007,8 @@ function hlRanges(k){st.data.hl=st.data.hl||{};return st.data.hl[k]=st.data.hl[k
 function hlTextNodes(root){const out=[];const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('rt')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while((n=w.nextNode()))out.push(n);return out}
 function hlOffset(root,node,off){let pos=0;for(const x of hlTextNodes(root)){if(x===node)return pos+off;pos+=x.length}return -1}
 function hlMerge(rs){rs.sort((a,b)=>a[0]-b[0]);for(let i=0;i<rs.length-1;){if(rs[i+1][0]<=rs[i][1]){rs[i][1]=Math.max(rs[i][1],rs[i+1][1]);rs.splice(i+1,1)}else i++}}
-function hlRender(root,extra){root.innerHTML=root._src;const rs=hlRanges(root.dataset.hk).map(x=>x.slice());if(extra)rs.push(extra);
+function hlSub(rs,a,b){const o=[];rs.forEach(([s,e])=>{if(e<=a||s>=b){o.push([s,e]);return}if(s<a)o.push([s,a]);if(e>b)o.push([b,e])});return o}
+function hlRender(root,extra,sub){root.innerHTML=root._src;let rs=hlRanges(root.dataset.hk).map(x=>x.slice());if(sub)rs=hlSub(rs,sub[0],sub[1]);if(extra)rs.push(extra);
  rs.forEach(([s,e],i)=>{if(e<=s)return;let pos=0;for(const x of hlTextNodes(root)){const a=pos,b=pos+x.length;pos=b;if(b<=s||a>=e)continue;
   let node=x;const ss=Math.max(s,a)-a,ee=Math.min(e,b)-a;if(ee<node.length)node.splitText(ee);if(ss>0)node=node.splitText(ss);
   const mk=document.createElement('mark');mk.className='hl'+(extra&&i===rs.length-1?' pre':'');node.parentNode.insertBefore(mk,node);mk.appendChild(node)}})}
@@ -5021,18 +5023,17 @@ function initHL(scope,host){
  scope.querySelectorAll('.hlarea').forEach(root=>{if(root._hl)return;root._hl=1;root._src=root.innerHTML;hlRender(root);
   let s=-1,moved=false;
   root.addEventListener('pointerdown',e=>{if(!hlMode)return;e.preventDefault();s=hlCaret(root,e.clientX,e.clientY);moved=false;try{root.setPointerCapture(e.pointerId)}catch(_){}});
-  root.addEventListener('pointermove',e=>{if(!hlMode||s<0)return;const c=hlCaret(root,e.clientX,e.clientY);if(c<0||c===s)return;moved=true;hlRender(root,[Math.min(s,c),Math.max(s,c)])});
+  root.addEventListener('pointermove',e=>{if(!hlMode||s<0)return;const c=hlCaret(root,e.clientX,e.clientY);if(c<0||c===s)return;moved=true;if(c>s)hlRender(root,[s,c]);else hlRender(root,null,[c,s])});
   const end=e=>{if(!hlMode||s<0)return;const c=hlCaret(root,e.clientX,e.clientY);const rs=hlRanges(root.dataset.hk);
-   if(!moved||c<0||c===s){const i=rs.findIndex(([a,b])=>s>=a&&s<b);if(i>=0)rs.splice(i,1)}
-   else{rs.push([Math.min(s,c),Math.max(s,c)]);hlMerge(rs)}
+   if(moved&&c>=0&&c!==s){if(c>s){rs.push([s,c]);hlMerge(rs)}else{const o=hlSub(rs,c,s);rs.length=0;rs.push(...o)}}
    s=-1;hlRender(root);save()};
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',()=>{s=-1;hlRender(root)});
  });
  const box=host||document.body;box.querySelectorAll(':scope>.hlfab').forEach(x=>x.remove());
  if(!scope.querySelector('.hlarea'))return;
  const b=document.createElement('button');b.className='hlfab';box.appendChild(b);
- const lab=()=>{b.classList.toggle('on',hlMode);b.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.2 3.6l5.2 5.2-9.9 9.9-5.9.7.7-5.9 9.9-9.9zM3 21h18v1.6H3z"/></svg>${hlMode?'マーカー中':'マーカー'}`;document.body.classList.toggle('hlmode',hlMode)};
- b.onclick=()=>{hlMode=!hlMode;lab();if(hlMode)toast('強調したい所を指でなぞってください。引いた線をタップすると消せます。')};lab();
+ const lab=()=>{b.classList.toggle('on',hlMode);b.innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.2 3.6l5.2 5.2-9.9 9.9-5.9.7.7-5.9 9.9-9.9zM3 21h18v1.6H3z"/></svg>${hlMode?'マーカー中<small>→ 引く<br>← 消す</small>':'マーカー'}`;document.body.classList.toggle('hlmode',hlMode)};
+ b.onclick=()=>{hlMode=!hlMode;lab()};lab();
 }
 function hlReset(){hlMode=false;document.body.classList.remove('hlmode');document.querySelectorAll('body>.hlfab').forEach(x=>x.remove())}
 function hidePanel(){panelMode=false;$('#panel').classList.add('hidden');logEl.classList.remove('hidden');$('#hint').classList.remove('hidden')}
