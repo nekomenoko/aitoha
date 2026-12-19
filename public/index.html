@@ -163,7 +163,7 @@ body.finfade #stage,body.finfade header{opacity:0;transition:opacity 3s ease}
 .hd .rd{font-family:"Zen Kaku Gothic New";font-size:12px;letter-spacing:.2em;color:var(--muted);margin-top:18px}
 .hotri{display:flex;justify-content:center;align-items:flex-end;gap:2%;height:250px;margin:-6px 0 14px;-webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
 .hotri img{height:100%;width:31%;object-fit:contain;object-position:center bottom}
-.hotri img:nth-child(2){width:36%}
+.hotri img{width:70%}
 .ho .hoimg{height:220px;margin:-6px 0 14px;background:center 0/auto 150% no-repeat;-webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent);mask-image:linear-gradient(to bottom,#000 60%,transparent)}
 .hos{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .hot{font-size:11px;letter-spacing:.25em;color:var(--muted);margin-bottom:4px}
@@ -5263,7 +5263,7 @@ const HO={
   ['性格','気になったことは、つい聞いちゃって「質問ばっかり」ってよく言われる。<br>だって相手の言葉は、ひとつも聞き逃したくないから。<br>不安になるとそれが顔に出るみたいで、隠すのはあんまり上手じゃない。']]}
 };
 function hoHTML(w){const o=HO[w];const src=document.querySelector(o.img).getAttribute('src');
- return `<div class="ho ${w}"><div class="hotri">${[1,2,3].map(i=>`<img src="img/ho_${w}${i}.webp" alt="">`).join('')}</div>
+ return `<div class="ho ${w}"><div class="hotri"><img src="img/ho_${w}2.webp" alt=""></div>
  <div class="lab">ハンドアウト ・ PC${w==='h'?1:2}</div><h2>${o.name}</h2><p class="note">一人称「${o.fp}」　花心「${o.sense}」</p>
  ${o.secs.map(([a,b])=>`<div class="hos">${a?`<div class="hot">${a}</div>`:''}<p>${indentBr(autoRuby(b))}</p></div>`).join('')}</div>`}
 const MYTH=["世界の始まり。", "この地には一本の樹しかなかった。", "空も、大地も、海も、まだ名前を持たなかった頃。その樹には、たった一輪の花が咲いていた。", "その花には、世界のすべてが宿っていた。", "夜明けを染める色も、星々が奏でる音も、風が運ぶ香りも。まだ誰も知らない、ありとあらゆる美しさが、その一輪に収められていた。", "やがて樹を中心に多くの命が生まれ、誰もが同じ世界を生きていた。花の下に集い、同じ空を見上げ、同じ風を感じる。そこには違いも、隔たりもなく、自分と他者の世界が異なるなど、誰も考えたことさえなかった。", "しかし、命が増え、樹のもとを離れて暮らす者が現れると、人々は初めて、自分の知らない世界があることを知った。", "遠く離れた地に咲く花。見たことのない景色。聞いたことのない歌。人々はそれぞれが出逢ったものを語り、まだ知らぬ世界に思いを馳せた。", "その声を聞いていたのか、ある日、樹に咲く花が静かに散り始めた。無数の花びらは風に乗って世界中へと舞い降り、人々の胸に一枚ずつ宿った。", "それが、<b>『<ruby>花心<rt>かしん</rt></ruby>』</b>の始まりである。", "ある者には世界の色が見え、ある者には万物が奏でる音が聞こえる。またある者には、目に見えない香りや、触れることのできない温もりが感じられるという。", "人々は初めて、同じ世界にいながら、互いに異なるものを感じていることを知った。", "自分には見えないものを、誰かが見ている。", "自分には聞こえないものを、誰かが聞いている。", "それは戸惑いであると同時に、まだ知らない世界への憧れでもあった。", "人は皆、同じ花のひとかけらを持って生まれる。", "けれど、与えられる花びらは、たった一枚。", "だからこそ、誰も世界のすべてを知ることはできない。", "この創世神話は、今も世界各地で語り継がれている。"];
