@@ -3289,13 +3289,13 @@ const S = {
    "t": "say",
    "w": "r",
    "x": "「……久しぶり、{S}」",
-   "e": "soft"
+   "e": "n"
   },
   {
    "t": "say",
    "w": "h",
    "x": "「……久しぶり、{A}」",
-   "e": "soft"
+   "e": "n"
   },
   {
    "t": "n",
@@ -5392,7 +5392,7 @@ function updateFig(item){
  if(who){
   if(backH){const el=$('#fig'+who.toUpperCase()+'_'+ex);if(el){el.classList.remove('pl','pr');el.classList.add('on')}return}
   // 会話中は二人を左右に並べ、話している方を明るく、聞いている方を少し暗くする
-  const dEx=(item.k==='text'&&item.s==='act1')?'n':(item.k==='text'&&['act4','act5'].includes(item.s))?'sad':'soft';const exOf=(item.k==='text'&&(item.s==='act4'||(item.s==='act5'&&st.l<=idxOf(seq,'しばらくして、{A}が小さく口を開く。'))))?{h:'shy',r:'soft'}:{h:dEx,r:dEx==='soft'?'smile':dEx};exOf[who]=ex;const other=who==='h'?'r':'h';
+  const dEx=(item.k==='text'&&item.s==='act1')?'n':(item.k==='text'&&['act4','act5'].includes(item.s))?'sad':'soft';const exOf=(item.k==='text'&&item.s==='act7'&&st.l<=idxOf(seq,'「……久しぶり、{A}」'))?{h:'n',r:'n'}:(item.k==='text'&&(item.s==='act4'||(item.s==='act5'&&st.l<=idxOf(seq,'しばらくして、{A}が小さく口を開く。'))))?{h:'shy',r:'soft'}:{h:dEx,r:dEx==='soft'?'smile':dEx};exOf[who]=ex;const other=who==='h'?'r':'h';
   for(let i=Math.min(st.l,seq.length-1);i>=0;i--){const y=seq[i];if(y.t==='h')break;if(y.t==='say'&&y.w===other){exOf[other]=y.e&&y.e!=='back'?y.e:'n';break}}
   ['h','r'].forEach(w=>{const el=$('#fig'+w.toUpperCase()+'_'+exOf[w])||$('#fig'+w.toUpperCase()+'_n');if(!el)return;el.classList.add('on');el.classList.toggle('dim',w!==who)});
  }
